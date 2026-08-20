@@ -12,9 +12,11 @@ costsScaleUI <- function(id) {
       numericInput(ns("fc_A"), "Fixed cost", value = 1000, min = 0, step = 1),
       numericInput(ns("vc_A"), "Variable cost per unit", value = 10, min = 0, step = 0.01),
       tags$hr(class = "my-2"),
-      numericInput(ns("market_A"), "Target market size", value = 10000, min = 1, step = 100),
-      sliderInput(ns("adoption_A"), "Adoption rate (%)",
-                  min = 0, max = 100, value = 100, step = 1)
+      numericInput(ns("market_A"), "Reachable population", value = 10000, min = 1, step = 100),
+      helpText("The people you could find, contact, earn trust from, and serve again ",
+               "next period \u2014 not everyone with the problem. Do not discount it by ",
+               "an adoption rate: the estimated demand curve already says what share ",
+               "of these people buy at each price.")
     )),
 
     # Rival costs
@@ -24,9 +26,11 @@ costsScaleUI <- function(id) {
       numericInput(ns("fc_B"), "Fixed cost", value = 1000, min = 0, step = 1),
       numericInput(ns("vc_B"), "Variable cost per unit", value = 10, min = 0, step = 0.01),
       tags$hr(class = "my-2"),
-      numericInput(ns("market_B"), "Target market size", value = 10000, min = 1, step = 100),
-      sliderInput(ns("adoption_B"), "Adoption rate (%)",
-                  min = 0, max = 100, value = 100, step = 1)
+      numericInput(ns("market_B"), "Reachable population", value = 10000, min = 1, step = 100),
+      helpText("The people the rival could find, contact, earn trust from, and serve again ",
+               "next period \u2014 not everyone with the problem. Do not discount it by ",
+               "an adoption rate: the estimated demand curve already says what share ",
+               "of these people buy at each price.")
     )),
 
     # Status + confirm
@@ -48,8 +52,8 @@ costsScaleServer <- function(id, nSample, fitArmedA, fitArmedB,
 
     # Track dirty state
     observeEvent(list(
-      input$fc_A, input$vc_A, input$market_A, input$adoption_A,
-      input$fc_B, input$vc_B, input$market_B, input$adoption_B
+      input$fc_A, input$vc_A, input$market_A,
+      input$fc_B, input$vc_B, input$market_B
     ), {
       costsDirty(TRUE)
       step1dConfirmed(FALSE)
@@ -77,8 +81,12 @@ costsScaleServer <- function(id, nSample, fitArmedA, fitArmedB,
         return(div(class = "text-muted", "Upload data first to compute scale factors."))
       }
 
-      sf_A <- (input$market_A * input$adoption_A / 100) / n
-      sf_B <- (input$market_B * input$adoption_B / 100) / n
+      # N / n only. Multiplying by an adoption rate applies the buying share
+      # twice: the demand curve already estimates what fraction of these people
+      # purchase at each price. See mod_costs_scale scale_A/scale_B below, which
+      # must stay identical to this.
+      sf_A <- input$market_A / n
+      sf_B <- input$market_B / n
 
       tagList(
         h6("Scale factors"),
@@ -122,12 +130,12 @@ costsScaleServer <- function(id, nSample, fitArmedA, fitArmedB,
       scale_A = reactive({
         n <- nSample()
         if (is.null(n) || n == 0) return(1)
-        (input$market_A * input$adoption_A / 100) / n
+        input$market_A / n          # identical to output$scale_summary above
       }),
       scale_B = reactive({
         n <- nSample()
         if (is.null(n) || n == 0) return(1)
-        (input$market_B * input$adoption_B / 100) / n
+        input$market_B / n          # identical to output$scale_summary above
       }),
       confirm_clicked = reactive(input$confirm)
     )

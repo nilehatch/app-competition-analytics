@@ -215,8 +215,8 @@ transformServer <- function(id, rawData, step1bConfirmed) {
           }
         }
         # Also try short-name patterns
-        if (!nzchar(wtp_det_A)) wtp_det_A <- auto(c("^wtp_a$", "^p_max_a$", "^pmax_a$", "^dp$"))
-        if (!nzchar(wtp_det_B)) wtp_det_B <- auto(c("^wtp_b$", "^p_max_b$", "^pmax_b$", "^vp$"))
+        if (!nzchar(wtp_det_A)) wtp_det_A <- auto(c("^wtp_?a$", "^p_?max_?a$", "^dp$"))
+        if (!nzchar(wtp_det_B)) wtp_det_B <- auto(c("^wtp_?b$", "^p_?max_?b$", "^vp$"))
 
         n_det_yn <- sum(nzchar(c(wtp_det_A, wtp_det_B)))
 
@@ -238,12 +238,15 @@ transformServer <- function(id, rawData, step1bConfirmed) {
       # ---- How-many: two-tier auto-detect ----
       # Tier 1: short programmer-style column names
       det <- list(
-        wtp_A  = auto(c("^p_max_a$", "^wtp_a$", "^pmax_a$", "^maxwtp_a$")),
+        # Accept the separator or its absence: wtpA and wtp_A are both common,
+        # and anchoring on "^wtp_a$" alone silently misses every file that omits
+        # the underscore — which is what the shipped four-scenario data does.
+        wtp_A  = auto(c("^p_?max_?a$", "^wtp_?a$", "^maxwtp_?a$", "^wtp_?prod_?a$")),
         QA_00  = auto(c("qa_pa0pb0",  "qa_pa0_pb0",  "qa_00")),
         QA_A0  = auto(c("qa_pamaxpb0", "qa_pamax_pb0", "qa_a0")),
         QA_0B  = auto(c("qa_pa0pbmax", "qa_pa0_pbmax", "qa_0b")),
         QA_AB  = auto(c("qa_pamaxpbmax", "qa_pamax_pbmax", "qa_ab")),
-        wtp_B  = auto(c("^p_max_b$", "^wtp_b$", "^pmax_b$", "^maxwtp_b$")),
+        wtp_B  = auto(c("^p_?max_?b$", "^wtp_?b$", "^maxwtp_?b$", "^wtp_?prod_?b$")),
         QB_00  = auto(c("qb_pa0pb0",  "qb_pa0_pb0",  "qb_00")),
         QB_A0  = auto(c("qb_pamaxpb0", "qb_pamax_pb0", "qb_a0")),
         QB_0B  = auto(c("qb_pa0pbmax", "qb_pa0_pbmax", "qb_0b")),
